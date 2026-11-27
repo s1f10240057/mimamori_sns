@@ -152,7 +152,7 @@
 }
 .ns-item-time { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--mm-color-text); }
 .ns-item-theme { color: var(--mm-color-text); word-break: break-all; }
-
+.ns-item-theme-link { text-decoration: none; }
 .ns-item-pending { border-left-color: var(--mm-color-primary); }
 .ns-item-done { border-left-color: #1a7f4b; }
 .ns-item-overdue { border-left-color: #b42318; background: #fef3f2; }

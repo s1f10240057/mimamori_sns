@@ -201,6 +201,7 @@
   import { getData } from "{% static 'mimamori/js/common.js' %}";
 
   const url = "{% url 'notifications:getNotification' %}";
+  const timelineUrl = "{% url 'mimamori:timeline' %}";
   const radios = document.querySelectorAll('input[name="target"]');
   const board = document.getElementById("lstBoard");
   const emptyMsg = document.getElementById("emptyMsg");
@@ -259,9 +260,18 @@
     time.className = "ns-item-time";
     time.textContent = timeLabel(d);
 
-    const theme = document.createElement("span");
-    theme.className = "ns-item-theme";
-    theme.textContent = i.task_theme || "（テーマなし）";
+    let theme;
+    if (i.photo_id) {
+      theme = document.createElement("a");
+      theme.className = "ns-item-theme ns-item-theme-link";
+      theme.href = `${timelineUrl}#photo-${i.photo_id}`;
+      theme.textContent = i.task_theme || "（テーマなし）";
+      theme.title = "アルバムの該当ポストを見る";
+    } else {
+      theme = document.createElement("span");
+      theme.className = "ns-item-theme";
+      theme.textContent = i.task_theme || "（テーマなし）";
+    }
 
     const badge = document.createElement("span");
     badge.className = `ns-badge ns-badge-${state}`;

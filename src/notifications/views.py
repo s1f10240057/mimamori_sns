@@ -191,6 +191,7 @@ def getNotificationAPI(request):
                 "notify_at": i.notify_at.astimezone(tz),
                 "task_theme": i.task_theme,
                 "task_ended": i.task_ended.image.url if i.task_ended else None,
+                "photo_id": i.task_ended_id,
                 "skipped": i.skipped_at is not None,
                 "done": i.task_ended_id is not None or i.skipped_at is not None,
             } for i in qs],
