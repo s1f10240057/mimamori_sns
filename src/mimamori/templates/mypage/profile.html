@@ -14,9 +14,22 @@
   <link rel="stylesheet" href="{% static 'mimamori/css/common.css' %}">
   {% endif %}
   <style>
+    *, *::after, *::before {
+      box-sizing: content-box;
+    }
+    a:hover {
+      color: var(--mm-color-secondary);
+    }
+    .mm-topbar-link:hover {
+      background-color: var(--mm-color-surface-light);
+    }
+    .mm-topbar-active:hover {
+      color: var(--mm-color-primary);
+      font-weight: 700;
+    }
     body {
-      background-color: #f7f9fa;
-      color: #333;
+      font-family: "Noto Sans JP", sans-serif;
+      margin: 8px;
     }
     .profile-card {
       background: #fff;
