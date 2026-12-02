@@ -12,8 +12,9 @@ from django.contrib.auth.decorators import login_required
 from django.db.models import Max
 
 from notifications.models import NotificationSetting
-# Create your views here.
 
+DEFAULT_WINDOW_MINUTES = 3
+MAX_WINDOW_MINUTES = 60
 
 def _open_task_qs(user):
     """自分宛てで、未提出・未スキップ・有効なタスク"""
@@ -21,7 +22,6 @@ def _open_task_qs(user):
         receive_user=user,
         task_ended__isnull=True,
         skipped_at__isnull=True,
-        # enabled=True,
     )
 
 def root(request):
@@ -143,12 +143,7 @@ def pair(request):
     })
 
 
-DEFAULT_WINDOW_MINUTES = 3
-MAX_WINDOW_MINUTES = 60
-
-
 def _get_my_open_task(user, task_id):
-    """自分宛てで、未送信・有効なタスクだけ返す。なければ None"""
     return NotificationSetting.objects.filter(
         id=task_id,
         receive_user=user,
@@ -158,7 +153,6 @@ def _get_my_open_task(user, task_id):
 
 @require_GET
 def recent_tasks(request):
-    """直近 minutes 分以内に生成された自分宛ての有効タスクを返す"""
     if not request.user.is_authenticated:
         return JsonResponse({"detail": "ログインが必要です"}, status=401)
 
