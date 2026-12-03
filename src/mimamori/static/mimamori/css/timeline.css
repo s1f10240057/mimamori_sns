@@ -40,7 +40,22 @@
     box-shadow: 0 0.125rem 0.25rem var(--mm-color-shadow);
 }
 .mm-card-light { background: var(--mm-color-surface-light); }
-.mm-card-clip { overflow: hidden; }
+.mm-card-clip {
+    overflow: hidden;
+    scroll-margin-top: 5rem;
+}
+.mm-card:target {
+    box-shadow: 0 0 0 3px #0284c7, 0 4px 12px rgba(2, 132, 199, 0.25);
+    animation: target-highlight 2s ease-out;
+}
+@keyframes target-highlight {
+    0% {
+        transform: scale(1.02);
+    }
+    100% {
+        transform: scale(1);
+    }
+}
 .mm-card-body { padding: 1.5rem; text-align: center; }
 .mm-card-header {
     display: flex;
