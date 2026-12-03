@@ -1,6 +1,6 @@
 from django.db import transaction
 from django.db.models import Q
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.http import HttpResponse, JsonResponse
 import json
 from accounts.models import User
@@ -50,19 +50,16 @@ def timeline(request):
     pairs = get_pairs(request.user)
     pair_ids = [u.id for u in pairs]
 
+    base_photos = (
+        Photo.objects
+        .filter(is_deleted=False)
+        .select_related("posted_user", "task")
+        .order_by("-created_at")
+    )
     if request.user.role == "A":
-        photos = (
-            Photo.objects
-            .filter(posted_user_id__in=pair_ids)
-            .select_related("posted_user", "task")
-            .order_by("-created_at")
-        )
+        photos = base_photos.filter(posted_user_id__in=pair_ids)
     else:
-        photos = (
-            Photo.objects
-            .select_related("posted_user", "task")
-            .order_by("-created_at")
-        )
+        photos = base_photos
 
     last_map = dict(
         Photo.objects
@@ -235,5 +232,25 @@ def postPhotoAPI(request):
                                           task=NotificationSetting.objects.get(id=task_id))
             noti.task_ended = photo
             noti.save(update_fields=["task_ended"])
+
+    return JsonResponse({"success": True})
+
+
+@login_required
+@require_POST
+def deletePhotoAPI(request, photo_id):
+    with transaction.atomic():
+        photo = get_object_or_404(
+            Photo.objects.select_for_update(),
+            id=photo_id,
+            posted_user=request.user,
+            is_deleted=False,
+        )
+        if photo.image:
+            photo.image.delete(save=False)
+            photo.image = None
+        photo.is_deleted = True
+        photo.deleted_at = timezone.now()
+        photo.save(update_fields=["image", "is_deleted", "deleted_at"])
 
     return JsonResponse({"success": True})
