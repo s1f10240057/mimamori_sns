@@ -89,4 +89,35 @@ class PairRelationship(models.Model):
                 name="pair_relationship_no_self",
             ),
     ]
+
+
+class QuizAttempt(models.Model):
+    """高齢者向け写真3択クイズの出題・回答履歴"""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="quiz_attempts",
+    )
+    target_photo = models.ForeignKey(
+        Photo,
+        on_delete=models.CASCADE,
+        related_name="quiz_targets",
+    )
+    choices = models.ManyToManyField(
+        Photo,
+        related_name="quiz_choices",
+    )
+    selected_photo = models.ForeignKey(
+        Photo,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="quiz_selections",
+    )
+    question_text = models.CharField(max_length=100)
+    is_correct = models.BooleanField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    answered_at = models.DateTimeField(null=True, blank=True)
+
  
