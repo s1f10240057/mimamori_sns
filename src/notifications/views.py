@@ -184,17 +184,24 @@ def getNotificationAPI(request):
 
         qs = qs.select_related("task_ended")
         tz = ZoneInfo("Asia/Tokyo")
-        response_data = {
-            "success": True,
-            "notificationLst": [{
+        notification_list = []
+        for i in qs:
+            has_visible_photo = bool(
+                i.task_ended and not i.task_ended.is_deleted and i.task_ended.image
+            )
+            notification_list.append({
                 "id": i.id,
                 "notify_at": i.notify_at.astimezone(tz),
                 "task_theme": i.task_theme,
-                "task_ended": i.task_ended.image.url if i.task_ended else None,
-                "photo_id": i.task_ended_id,
+                "task_ended": i.task_ended.image.url if has_visible_photo else None,
+                "photo_id": i.task_ended_id if has_visible_photo else None,
+                "photo_deleted": bool(i.task_ended and i.task_ended.is_deleted),
                 "skipped": i.skipped_at is not None,
                 "done": i.task_ended_id is not None or i.skipped_at is not None,
-            } for i in qs],
+            })
+        response_data = {
+            "success": True,
+            "notificationLst": notification_list,
         }
     except Exception:
         traceback.print_exc()

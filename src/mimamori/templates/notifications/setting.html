@@ -270,7 +270,8 @@
     } else {
       theme = document.createElement("span");
       theme.className = "ns-item-theme";
-      theme.textContent = i.task_theme || "（テーマなし）";
+      const baseTheme = i.task_theme || "（テーマなし）";
+      theme.textContent = i.photo_deleted ? `${baseTheme}（写真削除済み）` : baseTheme;
     }
 
     const badge = document.createElement("span");

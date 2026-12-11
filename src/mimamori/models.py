@@ -20,7 +20,7 @@ class Photo(models.Model):
             on_delete=models.CASCADE,
             default=None
     )
-    image = models.ImageField(upload_to='photos/')
+    image = models.ImageField(upload_to='photos/', null=True, blank=True)
     created_at = models.DateTimeField(default=timezone.now)
     task = models.ForeignKey(
         "notifications.NotificationSetting",
@@ -29,6 +29,8 @@ class Photo(models.Model):
         null=True,
         blank=True
     )
+    is_deleted = models.BooleanField(default=False, db_index=True)
+    deleted_at = models.DateTimeField(null=True, blank=True)
 
 
 FRIEND_CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
