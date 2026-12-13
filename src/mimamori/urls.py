@@ -20,4 +20,7 @@ urlpatterns = [
     path('doTask/<int:taskId>', views.doTask, name = "doTask"),
     path('pairLst', views.pair, name="pair"),
     path("recentAPI/", views.recent_tasks, name="recentAPI"),
+    path("quiz/", views.quiz, name="quiz"),
+    path("quiz/questionAPI/", views.quiz_question_api, name="quizQuestionAPI"),
+    path("quiz/answerAPI/", views.quiz_answer_api, name="quizAnswerAPI"),
 ]

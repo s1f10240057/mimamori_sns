@@ -5,6 +5,7 @@ from django.http import HttpResponse, JsonResponse
 import json
 from accounts.models import User
 from mimamori.models import Photo, Invitation, PairRelationship
+from mimamori.quiz_services import create_photo_quiz, submit_quiz_answer
 from datetime import timedelta
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
@@ -254,3 +255,59 @@ def deletePhotoAPI(request, photo_id):
         photo.save(update_fields=["image", "is_deleted", "deleted_at"])
 
     return JsonResponse({"success": True})
+
+
+@login_required
+def quiz(request):
+    if request.user.role == "A":
+        return redirect("mimamori:timeline")
+    return render(request, "mimamori/quiz.html", {
+        "is_watcher": False,
+    })
+
+
+@login_required
+@require_GET
+def quiz_question_api(request):
+    if request.user.role == "A":
+        return JsonResponse({"detail": "高齢者側専用の機能です"}, status=403)
+
+    attempt, choices, remaining_days = create_photo_quiz(request.user)
+    if attempt is None:
+        return JsonResponse({
+            "available": False,
+            "reason": "not_enough_photos",
+            "remaining_days": remaining_days,
+        })
+
+    return JsonResponse({
+        "available": True,
+        "quiz_id": attempt.id,
+        "question": attempt.question_text,
+        "choices": [
+            {"id": photo.id, "url": photo.image.url}
+            for photo in choices
+        ],
+    })
+
+
+@login_required
+@require_POST
+def quiz_answer_api(request):
+    if request.user.role == "A":
+        return JsonResponse({"detail": "高齢者側専用の機能です"}, status=403)
+
+    try:
+        data = json.loads(request.body.decode("utf-8"))
+        quiz_id = int(data.get("quiz_id"))
+        photo_id = int(data.get("photo_id"))
+    except (TypeError, ValueError, json.JSONDecodeError):
+        return JsonResponse({"error": "invalid_payload"}, status=400)
+
+    result, error = submit_quiz_answer(request.user, quiz_id, photo_id)
+    if error == "unavailable":
+        return JsonResponse({"error": error}, status=404)
+    if error == "invalid_choice":
+        return JsonResponse({"error": error}, status=400)
+
+    return JsonResponse(result)

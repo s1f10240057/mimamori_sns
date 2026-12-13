@@ -1,0 +1,208 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>思い出クイズ - 見守りSNS</title>
+    <link rel="stylesheet" href="{% static 'mimamori/css/common.css' %}">
+    <link rel="stylesheet" href="{% static 'mimamori/css/quiz.css' %}">
+</head>
+<body>
+    <main class="page">
+        {% csrf_token %}
+        <h1 class="page-title">思い出クイズ</h1>
+
+        <section class="quiz-card" id="loadingArea">
+            <p class="quiz-note">クイズを準備しています…</p>
+        </section>
+
+        <section class="quiz-card" id="quizArea" hidden>
+            <p class="quiz-question" id="questionText"></p>
+            <p class="quiz-note" id="instructionText">これだと思う写真を1つ押してください。</p>
+
+            <div class="quiz-choices" id="choicesArea"></div>
+
+            <div class="quiz-result" id="resultArea" hidden>
+                <p class="quiz-result-title" id="resultTitle"></p>
+                <p class="quiz-result-text" id="resultText"></p>
+            </div>
+
+            <div class="quiz-actions" id="nextActions" hidden>
+                <button type="button" id="nextQuizBtn" class="btn btn-large">
+                    もう一問あそぶ
+                </button>
+            </div>
+        </section>
+
+        <section class="quiz-card" id="emptyArea" hidden>
+            <p class="quiz-question">まだクイズをつくれません</p>
+            <p class="quiz-note" id="emptyReasonText">
+                異なる日の写真が3枚以上たまると、クイズであそべます。
+            </p>
+        </section>
+
+        <section class="quiz-card" id="errorArea" hidden>
+            <p class="quiz-question">読み込めませんでした</p>
+            <p class="quiz-note">少し待ってから、もう一度お試しください。</p>
+            <button type="button" id="retryBtn" class="btn">
+                やり直す
+            </button>
+        </section>
+
+        <div class="page-footer">
+            <a href="{% url 'mimamori:index' %}" class="btn btn-small">
+                メニューに戻る
+            </a>
+        </div>
+    </main>
+
+    {% include "mimamori/alert.html" %}
+
+    <script>
+        (function () {
+            const questionUrl = "{% url 'mimamori:quizQuestionAPI' %}";
+            const answerUrl = "{% url 'mimamori:quizAnswerAPI' %}";
+            const csrfToken = document.querySelector("[name=csrfmiddlewaretoken]").value;
+
+            const loadingArea = document.getElementById("loadingArea");
+            const quizArea = document.getElementById("quizArea");
+            const emptyArea = document.getElementById("emptyArea");
+            const errorArea = document.getElementById("errorArea");
+
+            const questionText = document.getElementById("questionText");
+            const instructionText = document.getElementById("instructionText");
+            const choicesArea = document.getElementById("choicesArea");
+            const resultArea = document.getElementById("resultArea");
+            const resultTitle = document.getElementById("resultTitle");
+            const resultText = document.getElementById("resultText");
+            const nextActions = document.getElementById("nextActions");
+            const nextQuizBtn = document.getElementById("nextQuizBtn");
+            const retryBtn = document.getElementById("retryBtn");
+            const emptyReasonText = document.getElementById("emptyReasonText");
+
+            let currentQuizId = null;
+            let answered = false;
+
+            function showSection(target) {
+                loadingArea.hidden = target !== loadingArea;
+                quizArea.hidden = target !== quizArea;
+                emptyArea.hidden = target !== emptyArea;
+                errorArea.hidden = target !== errorArea;
+            }
+
+            function renderChoices(choices) {
+                choicesArea.innerHTML = "";
+                choices.forEach((choice, index) => {
+                    const btn = document.createElement("button");
+                    btn.type = "button";
+                    btn.className = "quiz-choice";
+                    btn.dataset.photoId = String(choice.id);
+
+                    const img = document.createElement("img");
+                    img.className = "quiz-choice-img";
+                    img.src = choice.url;
+                    img.alt = `選択肢 ${index + 1} の写真`;
+
+                    const label = document.createElement("span");
+                    label.className = "quiz-choice-label";
+                    label.textContent = `${index + 1}ばんの写真`;
+
+                    btn.append(img, label);
+                    btn.addEventListener("click", () => submitAnswer(choice.id, btn));
+                    choicesArea.appendChild(btn);
+                });
+            }
+
+            async function loadQuiz() {
+                answered = false;
+                currentQuizId = null;
+                resultArea.hidden = true;
+                resultArea.className = "quiz-result";
+                nextActions.hidden = true;
+                instructionText.hidden = false;
+                showSection(loadingArea);
+
+                try {
+                    const res = await fetch(questionUrl, { credentials: "same-origin" });
+                    if (!res.ok) throw new Error("failed to fetch quiz");
+
+                    const data = await res.json();
+                    if (!data.available) {
+                        if (typeof data.remaining_days === "number" && data.remaining_days > 0) {
+                            emptyReasonText.textContent =
+                                `あと ${data.remaining_days} 日分の写真を投稿すると、クイズであそべます。`;
+                        }
+                        showSection(emptyArea);
+                        return;
+                    }
+
+                    currentQuizId = data.quiz_id;
+                    questionText.textContent = data.question;
+                    renderChoices(data.choices);
+                    showSection(quizArea);
+                } catch (err) {
+                    console.error(err);
+                    showSection(errorArea);
+                }
+            }
+
+            async function submitAnswer(photoId, selectedBtn) {
+                if (answered || currentQuizId === null) return;
+                answered = true;
+
+                const buttons = Array.from(choicesArea.querySelectorAll(".quiz-choice"));
+                buttons.forEach((b) => { b.disabled = true; });
+
+                try {
+                    const res = await fetch(answerUrl, {
+                        method: "POST",
+                        credentials: "same-origin",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "X-CSRFToken": csrfToken,
+                        },
+                        body: JSON.stringify({
+                            quiz_id: currentQuizId,
+                            photo_id: photoId,
+                        }),
+                    });
+
+                    if (!res.ok) throw new Error("failed to submit answer");
+                    const data = await res.json();
+
+                    instructionText.hidden = true;
+                    buttons.forEach((btn) => {
+                        const id = Number(btn.dataset.photoId);
+                        if (id === data.correct_photo_id) {
+                            btn.classList.add("is-correct");
+                        } else if (btn === selectedBtn) {
+                            btn.classList.add("is-wrong");
+                        } else {
+                            btn.classList.add("is-dimmed");
+                        }
+                    });
+
+                    if (data.is_correct) {
+                        resultArea.classList.add("is-correct");
+                        resultTitle.textContent = "せいかい！";
+                    } else {
+                        resultArea.classList.add("is-wrong");
+                        resultTitle.textContent = "おしい！";
+                    }
+                    resultText.textContent = data.explanation || "";
+                    resultArea.hidden = false;
+                    nextActions.hidden = false;
+                } catch (err) {
+                    console.error(err);
+                    showSection(errorArea);
+                }
+            }
+
+            nextQuizBtn.addEventListener("click", loadQuiz);
+            retryBtn.addEventListener("click", loadQuiz);
+            loadQuiz();
+        })();
+    </script>
+</body>
+</html>
