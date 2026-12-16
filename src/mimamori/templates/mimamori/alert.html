@@ -1,5 +1,52 @@
+{% load static %}
 {% if not is_watcher and user.is_authenticated%}
+    <link rel="stylesheet" href="{% static 'mimamori/css/common.css' %}">
+
+    <style>
+      #alertWindow {
+        border: 1px solid black;
+        width: 300px;
+        position: fixed;
+        bottom: 16px;
+        right: 16px;
+        padding: 10px;
+        background-color: white;
+        border-radius: 10px;
+        z-index: 2147483647;
+        transform: translateX(120%);
+        opacity: 0;
+        visibility: hidden;
+        transition: transform 0.4s ease, opacity 0.4s ease, visibility 0.4s;
+      }
+      #alertWindow.show {
+        transform: translateX(0);
+        opacity: 1;
+        visibility: visible;
+      }
+    </style>
+
+    <div id="alertWindow">
+      新しいお題が届きました。今すぐ見に行きますか?
+      <div style="display: flex; flex-direction: row;">
+        <div style="border: 1px solid black; margin: 2px;" id="yes" class="btn_small">はい</div>
+        <div style="border: 1px solid black; margin: 2px;" id="no" class="btn_small">いいえ</div>
+      </div>
+    </div>
+
     <script>
+      const yesBtn = document.getElementById("yes");
+      const noBtn = document.getElementById("no");
+      const alertWindow = document.getElementById("alertWindow");
+
+      function showAlert() { alertWindow.classList.add("show"); }
+      function hideAlert() { alertWindow.classList.remove("show"); }
+
+      window.showAlert = showAlert;
+      window.addEventListener("showTaskAlert", showAlert);
+
+      yesBtn.addEventListener("click", () => {window.location.href = "{% url 'notifications:check_task' %}"});
+      noBtn.addEventListener("click", hideAlert);
+
       (function () {
         const POLL_INTERVAL_MS = 10000;
         const WINDOW_MINUTES = 30;
@@ -58,4 +105,4 @@
         timerId = setInterval(checkTasks, POLL_INTERVAL_MS);
       })();
     </script>
-    {% endif %}
+{% endif %}
