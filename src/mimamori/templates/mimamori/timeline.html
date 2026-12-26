@@ -80,6 +80,38 @@
             
             <img src="{{ item.image.url }}" alt="投稿画像" class="mm-photo">
           </div>
+          {% if item.caption %}
+          <p class="mm-caption" style="margin: 10px 14px 4px; text-align: left; white-space: pre-wrap; word-break: break-word; font-size: 1rem; line-height: 1.5;">{{ item.caption }}</p>
+          {% endif %}
+          <details class="mm-comments-details" style="margin: 8px 14px 14px; text-align: left; border-top: 1px solid #eee; padding-top: 8px;">
+            <summary class="mm-comments-summary" style="cursor: pointer; font-weight: bold; font-size: 0.95rem; color: #333; padding: 4px 0;">
+              返信を見る・書く（<span class="mm-comment-count">{{ item.comments.all|length }}</span>件）
+            </summary>
+            <ul class="mm-comment-list" style="list-style: none; padding: 8px 0 0; margin: 0; display: flex; flex-direction: column; gap: 8px;">
+              {% for comment in item.comments.all %}
+              <li class="mm-comment-item" style="background: #f6f7f9; border-radius: 8px; padding: 8px 10px;">
+                <div style="display: flex; justify-content: space-between; font-size: 0.8rem; color: #666; margin-bottom: 4px;">
+                  <strong style="color: #222;">{{ comment.author.name|default:comment.author.account_id }}</strong>
+                  <span>{{ comment.created_at|date:"Y/m/d H:i" }}</span>
+                </div>
+                <div style="white-space: pre-wrap; word-break: break-word; font-size: 0.95rem; color: #111;">{{ comment.body }}</div>
+              </li>
+              {% endfor %}
+            </ul>
+            <form class="mm-comment-form" data-comment-url="{% url 'mimamori:addComment' item.id %}" style="margin-top: 10px; display: flex; flex-direction: column; gap: 6px;">
+              <textarea
+                name="body"
+                rows="2"
+                maxlength="500"
+                required
+                placeholder="返信を書く（500文字まで）"
+                style="width: 100%; padding: 8px; font-size: 0.95rem; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box;"
+              ></textarea>
+              <button type="submit" class="mm-comment-submit" style="align-self: flex-end; padding: 6px 14px; font-size: 0.95rem; border: none; border-radius: 8px; background: #2b6cb0; color: #fff; cursor: pointer;">
+                返信を送る
+              </button>
+            </form>
+          </details>
         </div>
         {% empty %}
         {% endfor %}
@@ -142,6 +174,86 @@
           console.error(err);
           alert("削除に失敗しました。もう一度お試しください。");
           btn.disabled = false;
+        }
+      });
+
+      feed.addEventListener("submit", async function (e) {
+        const form = e.target.closest(".mm-comment-form");
+        if (!form) return;
+        e.preventDefault();
+
+        const textarea = form.querySelector('textarea[name="body"]');
+        const submitBtn = form.querySelector(".mm-comment-submit");
+        const body = textarea.value.trim();
+        if (!body) {
+          alert("返信内容を入力してください。");
+          return;
+        }
+
+        const csrfInput = document.querySelector('[name=csrfmiddlewaretoken]');
+        const csrfToken = csrfInput ? csrfInput.value : "";
+        const commentUrl = form.dataset.commentUrl;
+
+        textarea.disabled = true;
+        submitBtn.disabled = true;
+        submitBtn.textContent = "送信中…";
+
+        try {
+          const res = await fetch(commentUrl, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-CSRFToken": csrfToken,
+            },
+            credentials: "same-origin",
+            body: JSON.stringify({ body: body }),
+          });
+          const data = await res.json();
+          if (!res.ok || data.success !== true) {
+            throw new Error(data.error || "comment failed");
+          }
+
+          const details = form.closest(".mm-comments-details");
+          const list = details.querySelector(".mm-comment-list");
+          const countEl = details.querySelector(".mm-comment-count");
+
+          const li = document.createElement("li");
+          li.className = "mm-comment-item";
+          li.style.cssText = "background: #f6f7f9; border-radius: 8px; padding: 8px 10px;";
+
+          const header = document.createElement("div");
+          header.style.cssText = "display: flex; justify-content: space-between; font-size: 0.8rem; color: #666; margin-bottom: 4px;";
+
+          const authorEl = document.createElement("strong");
+          authorEl.style.color = "#222";
+          authorEl.textContent = data.comment.author_name;
+
+          const timeEl = document.createElement("span");
+          timeEl.textContent = data.comment.created_at;
+
+          header.appendChild(authorEl);
+          header.appendChild(timeEl);
+
+          const bodyEl = document.createElement("div");
+          bodyEl.style.cssText = "white-space: pre-wrap; word-break: break-word; font-size: 0.95rem; color: #111;";
+          bodyEl.textContent = data.comment.body;
+
+          li.appendChild(header);
+          li.appendChild(bodyEl);
+          list.appendChild(li);
+
+          if (countEl) {
+            countEl.textContent = String(list.querySelectorAll(".mm-comment-item").length);
+          }
+
+          textarea.value = "";
+        } catch (err) {
+          console.error(err);
+          alert("返信の送信に失敗しました。もう一度お試しください。");
+        } finally {
+          textarea.disabled = false;
+          submitBtn.disabled = false;
+          submitBtn.textContent = "返信を送る";
         }
       });
     })();

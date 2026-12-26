@@ -1,10 +1,10 @@
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Max, Prefetch, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.http import HttpResponse, JsonResponse
 import json
 from accounts.models import User
-from mimamori.models import Photo, Invitation, PairRelationship
+from mimamori.models import Photo, PhotoComment, Invitation, PairRelationship
 from mimamori.quiz_services import create_photo_quiz, submit_quiz_answer
 from datetime import timedelta
 from django.utils import timezone
@@ -55,6 +55,12 @@ def timeline(request):
         Photo.objects
         .filter(is_deleted=False)
         .select_related("posted_user", "task")
+        .prefetch_related(
+            Prefetch(
+                "comments",
+                queryset=PhotoComment.objects.select_related("author").order_by("created_at"),
+            )
+        )
         .order_by("-created_at")
     )
     if request.user.role == "A":
@@ -199,6 +205,10 @@ def postPhotoAPI(request):
     photo_data = request.FILES.get('photo')
     task_id = request.POST.get('task_id')
     skip = request.POST.get('skip') == "true"
+    caption = request.POST.get('caption', '').strip()
+
+    if len(caption) > 500:
+        return JsonResponse({"success": False, "error": "caption_too_long"}, status=400)
 
     if photo_data is None and not skip:
         return JsonResponse({"success": False, "error": "no_photo"}, status=400)
@@ -206,7 +216,7 @@ def postPhotoAPI(request):
     if not task_id:
         if skip:
             return JsonResponse({"success": False, "error": "bad_task"}, status=400)
-        Photo.objects.create(image=photo_data, posted_user=request.user)
+        Photo.objects.create(image=photo_data, caption=caption, posted_user=request.user)
         return JsonResponse({"success": True})
 
     try:
@@ -229,12 +239,60 @@ def postPhotoAPI(request):
             noti.skipped_at = timezone.now()
             noti.save(update_fields=["skipped_at"])
         else:
-            photo =Photo.objects.create(image=photo_data, posted_user=request.user,
-                                          task=NotificationSetting.objects.get(id=task_id))
+            photo = Photo.objects.create(
+                image=photo_data,
+                caption=caption,
+                posted_user=request.user,
+                task=NotificationSetting.objects.get(id=task_id),
+            )
             noti.task_ended = photo
             noti.save(update_fields=["task_ended"])
 
     return JsonResponse({"success": True})
+
+
+@login_required
+@require_POST
+def addCommentAPI(request, photo_id):
+    photo = get_object_or_404(Photo, id=photo_id, is_deleted=False)
+    is_owner = photo.posted_user_id == request.user.id
+    is_pair = PairRelationship.objects.filter(
+        Q(a_user=request.user, b_user=photo.posted_user)
+        | Q(a_user=photo.posted_user, b_user=request.user)
+    ).exists()
+    if not (is_owner or is_pair):
+        return JsonResponse({"success": False, "error": "forbidden"}, status=403)
+
+    body = ""
+    if request.content_type and "application/json" in request.content_type:
+        try:
+            data = json.loads(request.body.decode("utf-8"))
+            body = str(data.get("body", "")).strip()
+        except (TypeError, ValueError, json.JSONDecodeError):
+            return JsonResponse({"success": False, "error": "invalid_payload"}, status=400)
+    else:
+        body = request.POST.get("body", "").strip()
+
+    if not body:
+        return JsonResponse({"success": False, "error": "empty_body"}, status=400)
+    if len(body) > 500:
+        return JsonResponse({"success": False, "error": "body_too_long"}, status=400)
+
+    comment = PhotoComment.objects.create(
+        photo=photo,
+        author=request.user,
+        body=body,
+    )
+    author_name = getattr(request.user, "name", "") or getattr(request.user, "account_id", "") or str(request.user)
+    return JsonResponse({
+        "success": True,
+        "comment": {
+            "id": comment.id,
+            "author_name": author_name,
+            "body": comment.body,
+            "created_at": timezone.localtime(comment.created_at).strftime("%Y/%m/%d %H:%M"),
+        },
+    })
 
 
 @login_required

@@ -66,6 +66,22 @@
                 <div id="previewArea" class="preview-area" hidden>
                     <img id="preview" class="preview-img" alt="選んだ写真">
                     <p class="preview-note">この写真でよろしいですか？</p>
+                    <div class="caption-area" style="margin-top: 12px; text-align: left;">
+                        <label for="captionInput" style="display: block; font-weight: bold; margin-bottom: 6px;">
+                            ひとことメッセージ（任意・500文字まで）
+                        </label>
+                        <textarea
+                            id="captionInput"
+                            name="caption"
+                            rows="3"
+                            maxlength="500"
+                            placeholder="写真についてのひとことを書けます（書かなくても送れます）"
+                            style="width: 100%; padding: 10px; font-size: 1rem; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box;"
+                        ></textarea>
+                        <div style="text-align: right; font-size: 0.85rem; color: #666; margin-top: 4px;">
+                            <span id="captionCount">0</span> / 500
+                        </div>
+                    </div>
                 </div>
 
                 <p id="errorMsg" class="error-msg" role="alert" hidden></p>
@@ -143,6 +159,12 @@
         const cameraCanvas = document.getElementById("cameraCanvas");
         const takePhotoBtn = document.getElementById("takePhotoBtn");
         const cancelCameraBtn = document.getElementById("cancelCameraBtn");
+        const captionInput = document.getElementById("captionInput");
+        const captionCount = document.getElementById("captionCount");
+
+        captionInput.addEventListener("input", () => {
+            captionCount.textContent = captionInput.value.length;
+        });
 
         let selectedFile = null;
         let cameraStream = null;
@@ -328,6 +350,7 @@
                 formData.append("skip", "true");
             } else {
                 formData.append("photo", selectedFile);
+                formData.append("caption", captionInput.value.trim());
             }
 
             stopCamera();
@@ -337,6 +360,7 @@
             cameraBtn.disabled = true;
             selectPhotoBtn.disabled = true;
             fileInput.disabled = true;
+            captionInput.disabled = true;
             errorMsg.hidden = true;
 
             try {
@@ -380,6 +404,7 @@
                 cameraBtn.disabled = false;
                 selectPhotoBtn.disabled = false;
                 fileInput.disabled = false;
+                captionInput.disabled = false;
                 submitBtn.textContent = "この写真を送る";
             }
         }

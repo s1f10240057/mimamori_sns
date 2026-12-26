@@ -13,6 +13,7 @@ urlpatterns = [
     path('index/', views.index, name = "index"),
     path('timeline/', views.timeline, name = "timeline"),
     path('postAPI/', views.postPhotoAPI, name = "photo"),
+    path('photos/<int:photo_id>/comments/', views.addCommentAPI, name="addComment"),
     path('deletePhotoAPI/<int:photo_id>/', views.deletePhotoAPI, name="deletePhoto"),
     path('getPairTokenAPI/', views.getPairTokenAPI, name = "getPairToken"),
     path('makePairAPI/', views.makePairAPI, name = "makePair"),
