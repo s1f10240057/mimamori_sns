@@ -8,6 +8,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
+LOGIN_URL = "accounts:login"
 LOGIN_REDIRECT_URL = "mimamori:index"   # ログイン後の遷移先
 LOGOUT_REDIRECT_URL = "mimamori:index" 
 

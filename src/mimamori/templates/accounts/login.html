@@ -21,6 +21,9 @@
         <h1 >ログイン</h1>
         <form method="post">
             {% csrf_token %}
+            {% if next %}
+                <input type="hidden" name="next" value="{{ next }}">
+            {% endif %}
             {{ form.non_field_errors }}
             {% for field in form %}
             {{ field.label }}
