@@ -102,6 +102,7 @@ def getPairTokenAPI(request):
         response_data = {"success" : False, "link": None}
     return JsonResponse(response_data)
 
+@login_required
 @require_POST
 def makePairAPI(request):
     try:
@@ -119,6 +120,7 @@ def makePairAPI(request):
         response_data = {"success" : False}
     return JsonResponse(response_data)
 
+@login_required
 def invite(request, token):
     context = {}
     invitation = Invitation.objects.get(token = token)

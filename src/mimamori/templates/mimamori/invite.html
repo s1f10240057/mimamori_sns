@@ -41,6 +41,11 @@
                 const data = await response.json();
                 if (data.success === true) {
                     alert("ペアになりました！！！");
+                    {% if request.user.role == "A" %}
+                    window.location.href = "{% url 'notifications:notification_settings' %}";
+                    {% else %}
+                    window.location.href = "{% url 'mimamori:index' %}";
+                    {% endif %}
                 } else {
                     alert("登録に失敗しました。もう一度やり直してください");
                 }
