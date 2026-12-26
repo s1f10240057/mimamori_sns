@@ -21,6 +21,7 @@ class Photo(models.Model):
             default=None
     )
     image = models.ImageField(upload_to='photos/', null=True, blank=True)
+    caption = models.TextField(max_length=500, blank=True, default="")
     created_at = models.DateTimeField(default=timezone.now)
     task = models.ForeignKey(
         "notifications.NotificationSetting",
@@ -31,6 +32,24 @@ class Photo(models.Model):
     )
     is_deleted = models.BooleanField(default=False, db_index=True)
     deleted_at = models.DateTimeField(null=True, blank=True)
+
+
+class PhotoComment(models.Model):
+    photo = models.ForeignKey(
+        Photo,
+        on_delete=models.CASCADE,
+        related_name="comments",
+    )
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="photo_comments",
+    )
+    body = models.TextField(max_length=500)
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["created_at"]
 
 
 FRIEND_CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
